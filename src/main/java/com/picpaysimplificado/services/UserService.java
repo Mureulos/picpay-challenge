@@ -27,7 +27,7 @@ public class UserService {
     }
 
     public User findUserById(Long id) throws Exception {
-        return this.repository.findUserbyId(id).orElseThrow(() -> new Exception("User not found with id: " + id));
+        return this.repository.findUserById(id).orElseThrow(() -> new Exception("User not found with id: " + id));
     }
 
     public void saveUser(User user) {
