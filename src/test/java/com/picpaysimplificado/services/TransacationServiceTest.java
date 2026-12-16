@@ -55,40 +55,40 @@ class TransacationServiceTest {
     @MockitoBean
     private NotificationProducer notificationProducer;
 
-    private Wallet sender;
-    private Wallet receiver;
+    private Wallet payer;
+    private Wallet payee;
 
     @BeforeEach
     void setUp() {
         transactionRepository.deleteAll();
         walletRepository.deleteAll();
 
-        sender = walletRepository.save(new Wallet(new WalletDTO("Ana", "Silva", "111", new BigDecimal("100"), "ana@email.com", "123", WalletType.COMMON)));
-        receiver = walletRepository.save(new Wallet(new WalletDTO("Bruno", "Souza", "222", new BigDecimal("50"), "bruno@email.com", "123", WalletType.COMMON)));
+        payer = walletRepository.save(new Wallet(new WalletDTO("Ana", "Silva", "111", new BigDecimal("100"), "ana@email.com", "123", WalletType.COMMON)));
+        payee = walletRepository.save(new Wallet(new WalletDTO("Bruno", "Souza", "222", new BigDecimal("50"), "bruno@email.com", "123", WalletType.COMMON)));
 
         doReturn(true).when(transacationServiceSpy).authorizeTransaction(any(), any());
     }
 
     @Test
     void shouldMoveBalanceAndNotifyAfterCommit() {
-        transacationService.createTransaction(new TransactionDTO(new BigDecimal("30"), sender.getId(), receiver.getId()));
+        transacationService.createTransaction(new TransactionDTO(new BigDecimal("30"), payer.getId(), payee.getId()));
 
-        assertThat(balanceOf(sender)).isEqualByComparingTo("70");
-        assertThat(balanceOf(receiver)).isEqualByComparingTo("80");
+        assertThat(balanceOf(payer)).isEqualByComparingTo("70");
+        assertThat(balanceOf(payee)).isEqualByComparingTo("80");
         assertThat(transactionRepository.count()).isEqualTo(1);
         verify(notificationProducer, times(2)).sendNotification(any(), anyString());
     }
 
     @Test
-    void shouldRollbackEverythingWhenSavingReceiverFails() {
+    void shouldRollbackEverythingWhenSavingPayeeFails() {
         doThrow(new RuntimeException("database failure"))
-                .when(walletService).saveWallet(argThat(wallet -> wallet.getId().equals(receiver.getId())));
+                .when(walletService).saveWallet(argThat(wallet -> wallet.getId().equals(payee.getId())));
 
-        assertThatThrownBy(() -> transacationService.createTransaction(new TransactionDTO(new BigDecimal("30"), sender.getId(), receiver.getId())))
+        assertThatThrownBy(() -> transacationService.createTransaction(new TransactionDTO(new BigDecimal("30"), payer.getId(), payee.getId())))
                 .hasMessage("database failure");
 
-        assertThat(balanceOf(sender)).isEqualByComparingTo("100");
-        assertThat(balanceOf(receiver)).isEqualByComparingTo("50");
+        assertThat(balanceOf(payer)).isEqualByComparingTo("100");
+        assertThat(balanceOf(payee)).isEqualByComparingTo("50");
         assertThat(transactionRepository.count()).isZero();
         verify(notificationProducer, never()).sendNotification(any(), anyString());
     }
@@ -97,11 +97,11 @@ class TransacationServiceTest {
     void shouldNotMoveBalanceWhenTransactionIsUnauthorized() {
         doReturn(false).when(transacationServiceSpy).authorizeTransaction(any(), any());
 
-        assertThatThrownBy(() -> transacationService.createTransaction(new TransactionDTO(new BigDecimal("30"), sender.getId(), receiver.getId())))
+        assertThatThrownBy(() -> transacationService.createTransaction(new TransactionDTO(new BigDecimal("30"), payer.getId(), payee.getId())))
                 .isInstanceOf(UnauthorizedTransactionException.class);
 
-        assertThat(balanceOf(sender)).isEqualByComparingTo("100");
-        assertThat(balanceOf(receiver)).isEqualByComparingTo("50");
+        assertThat(balanceOf(payer)).isEqualByComparingTo("100");
+        assertThat(balanceOf(payee)).isEqualByComparingTo("50");
         assertThat(transactionRepository.count()).isZero();
         verify(notificationProducer, never()).sendNotification(any(), anyString());
     }
@@ -113,7 +113,7 @@ class TransacationServiceTest {
         Callable<Boolean> transfer = () -> {
             start.await();
             try {
-                transacationService.createTransaction(new TransactionDTO(new BigDecimal("100"), sender.getId(), receiver.getId()));
+                transacationService.createTransaction(new TransactionDTO(new BigDecimal("100"), payer.getId(), payee.getId()));
                 return true;
             } catch (InsufficientBalanceException exception) {
                 return false;
@@ -134,8 +134,8 @@ class TransacationServiceTest {
         executor.shutdown();
 
         assertThat(successes).isEqualTo(1);
-        assertThat(balanceOf(sender)).isEqualByComparingTo("0");
-        assertThat(balanceOf(receiver)).isEqualByComparingTo("150");
+        assertThat(balanceOf(payer)).isEqualByComparingTo("0");
+        assertThat(balanceOf(payee)).isEqualByComparingTo("150");
         assertThat(transactionRepository.count()).isEqualTo(1);
     }
 

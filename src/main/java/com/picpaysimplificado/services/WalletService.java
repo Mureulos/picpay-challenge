@@ -18,14 +18,14 @@ public class WalletService {
     @Autowired
     private WalletRepository repository;
 
-    public void validateTransaction(Wallet sender, BigDecimal amount)
+    public void validateTransaction(Wallet payer, BigDecimal amount)
     {
-        if (sender.getWalletType() == WalletType.MERCHANT)
+        if (payer.getWalletType() == WalletType.MERCHANT)
         {
             throw new MerchantTransactionException();
         }
 
-        if (sender.getBalance().compareTo(amount) < 0)
+        if (payer.getBalance().compareTo(amount) < 0)
         {
             throw new InsufficientBalanceException();
         }

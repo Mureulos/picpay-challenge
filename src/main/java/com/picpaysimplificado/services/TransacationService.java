@@ -34,20 +34,20 @@ public class TransacationService {
 
     @Transactional
     public Transaction createTransaction(TransactionDTO transaction) {
-        Wallet sender;
-        Wallet receiver;
+        Wallet payer;
+        Wallet payee;
 
-        if (transaction.sender() < transaction.receiver()) {
-            sender = this.walletService.findWalletByIdForUpdate(transaction.sender());
-            receiver = this.walletService.findWalletByIdForUpdate(transaction.receiver());
+        if (transaction.payer() < transaction.payee()) {
+            payer = this.walletService.findWalletByIdForUpdate(transaction.payer());
+            payee = this.walletService.findWalletByIdForUpdate(transaction.payee());
         } else {
-            receiver = this.walletService.findWalletByIdForUpdate(transaction.receiver());
-            sender = this.walletService.findWalletByIdForUpdate(transaction.sender());
+            payee = this.walletService.findWalletByIdForUpdate(transaction.payee());
+            payer = this.walletService.findWalletByIdForUpdate(transaction.payer());
         }
 
-        this.walletService.validateTransaction(sender, transaction.value());
+        this.walletService.validateTransaction(payer, transaction.value());
 
-        boolean isAuthorized = this.authorizeTransaction(sender, transaction.value());
+        boolean isAuthorized = this.authorizeTransaction(payer, transaction.value());
 
         if (!isAuthorized) {
             throw new UnauthorizedTransactionException();
@@ -55,29 +55,29 @@ public class TransacationService {
 
         Transaction newTransaction = new Transaction();
         newTransaction.setAmount(transaction.value());
-        newTransaction.setSender(sender);
-        newTransaction.setReceiver(receiver);
+        newTransaction.setPayer(payer);
+        newTransaction.setPayee(payee);
         newTransaction.setTimestamp(LocalDateTime.now());
 
-        sender.setBalance(sender.getBalance().subtract(transaction.value()));
-        receiver.setBalance(receiver.getBalance().add(transaction.value()));
+        payer.setBalance(payer.getBalance().subtract(transaction.value()));
+        payee.setBalance(payee.getBalance().add(transaction.value()));
 
         this.repository.save(newTransaction);
-        this.walletService.saveWallet(sender);
-        this.walletService.saveWallet(receiver);
+        this.walletService.saveWallet(payer);
+        this.walletService.saveWallet(payee);
 
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                notificationProducer.sendNotification(sender, "Transaction created successfully");
-                notificationProducer.sendNotification(receiver, "You received a new transaction");
+                notificationProducer.sendNotification(payer, "Transaction created successfully");
+                notificationProducer.sendNotification(payee, "You received a new transaction");
             }
         });
 
         return newTransaction;
     }
 
-    public boolean authorizeTransaction(Wallet sender, BigDecimal value) {
+    public boolean authorizeTransaction(Wallet payer, BigDecimal value) {
         ResponseEntity<Map> response = restClient.get()
                 .uri("https://util.devi.tools/api/v2/authorize")
                 .retrieve()

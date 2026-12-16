@@ -25,12 +25,12 @@ public class Transaction {
     private BigDecimal amount;
 
     @ManyToOne
-    @JoinColumn(name = "sender_id", referencedColumnName = "id")
-    private Wallet sender;
+    @JoinColumn(name = "payer_id", referencedColumnName = "id")
+    private Wallet payer;
 
     @ManyToOne
-    @JoinColumn(name = "receiver_id", referencedColumnName = "id")
-    private Wallet receiver;
+    @JoinColumn(name = "payee_id", referencedColumnName = "id")
+    private Wallet payee;
 
     private LocalDateTime timestamp;
 }
