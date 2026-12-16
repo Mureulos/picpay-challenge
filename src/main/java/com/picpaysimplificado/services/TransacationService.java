@@ -3,6 +3,7 @@ package com.picpaysimplificado.services;
 import com.picpaysimplificado.domain.transaction.Transaction;
 import com.picpaysimplificado.domain.user.User;
 import com.picpaysimplificado.dtos.TransactionDTO;
+import com.picpaysimplificado.exceptions.UnauthorizedTransactionException;
 import com.picpaysimplificado.repositories.TransactionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -22,12 +23,15 @@ public class TransacationService {
     private UserService userService;
 
     @Autowired
+    private NotificationService notificationService;
+
+    @Autowired
     private TransactionRepository repository;
 
     @Autowired
     private RestClient restClient;
 
-    public void createTransaction(TransactionDTO transaction) throws Exception {
+    public Transaction createTransaction(TransactionDTO transaction) {
         User sender = this.userService.findUserById(transaction.sender());
         User receiver = this.userService.findUserById(transaction.receiver());
 
@@ -36,7 +40,7 @@ public class TransacationService {
         boolean isAuthorized = this.authorizeTransaction(sender, transaction.value());
 
         if (!isAuthorized) {
-            throw new Exception("Transaction not authorized");
+            throw new UnauthorizedTransactionException();
         }
 
         Transaction newTransaction = new Transaction();
@@ -51,6 +55,11 @@ public class TransacationService {
         this.repository.save(newTransaction);
         this.userService.saveUser(sender);
         this.userService.saveUser(receiver);
+
+        this.notificationService.sendNotification(sender, "Transaction created successfully");
+        this.notificationService.sendNotification(receiver, "You received a new transaction");
+
+        return newTransaction;
     }
 
     public boolean authorizeTransaction(User sender, BigDecimal value) {
