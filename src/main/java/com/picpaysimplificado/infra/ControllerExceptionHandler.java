@@ -5,7 +5,7 @@ import com.picpaysimplificado.exceptions.InsufficientBalanceException;
 import com.picpaysimplificado.exceptions.MerchantTransactionException;
 import com.picpaysimplificado.exceptions.NotificationServiceException;
 import com.picpaysimplificado.exceptions.UnauthorizedTransactionException;
-import com.picpaysimplificado.exceptions.UserNotFoundException;
+import com.picpaysimplificado.exceptions.WalletNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,8 +15,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class ControllerExceptionHandler {
 
-    @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<ExceptionDTO> handleUserNotFound(UserNotFoundException exception) {
+    @ExceptionHandler(WalletNotFoundException.class)
+    public ResponseEntity<ExceptionDTO> handleWalletNotFound(WalletNotFoundException exception) {
         return buildResponse(exception.getMessage(), HttpStatus.NOT_FOUND);
     }
 
@@ -42,7 +42,7 @@ public class ControllerExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ExceptionDTO> handleDuplicateEntry(DataIntegrityViolationException exception) {
-        return buildResponse("User already registered.", HttpStatus.CONFLICT);
+        return buildResponse("Wallet already registered.", HttpStatus.CONFLICT);
     }
 
     private ResponseEntity<ExceptionDTO> buildResponse(String message, HttpStatus status) {

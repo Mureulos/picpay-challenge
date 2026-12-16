@@ -1,7 +1,7 @@
 package com.picpaysimplificado.services;
 
 import com.picpaysimplificado.domain.transaction.Transaction;
-import com.picpaysimplificado.domain.user.User;
+import com.picpaysimplificado.domain.wallet.Wallet;
 import com.picpaysimplificado.dtos.TransactionDTO;
 import com.picpaysimplificado.exceptions.UnauthorizedTransactionException;
 import com.picpaysimplificado.repositories.TransactionRepository;
@@ -21,7 +21,7 @@ import java.util.Map;
 @Service
 public class TransacationService {
     @Autowired
-    private UserService userService;
+    private WalletService walletService;
 
     @Autowired
     private NotificationProducer notificationProducer;
@@ -34,18 +34,18 @@ public class TransacationService {
 
     @Transactional
     public Transaction createTransaction(TransactionDTO transaction) {
-        User sender;
-        User receiver;
+        Wallet sender;
+        Wallet receiver;
 
         if (transaction.sender() < transaction.receiver()) {
-            sender = this.userService.findUserByIdForUpdate(transaction.sender());
-            receiver = this.userService.findUserByIdForUpdate(transaction.receiver());
+            sender = this.walletService.findWalletByIdForUpdate(transaction.sender());
+            receiver = this.walletService.findWalletByIdForUpdate(transaction.receiver());
         } else {
-            receiver = this.userService.findUserByIdForUpdate(transaction.receiver());
-            sender = this.userService.findUserByIdForUpdate(transaction.sender());
+            receiver = this.walletService.findWalletByIdForUpdate(transaction.receiver());
+            sender = this.walletService.findWalletByIdForUpdate(transaction.sender());
         }
 
-        this.userService.validateTransaction(sender, transaction.value());
+        this.walletService.validateTransaction(sender, transaction.value());
 
         boolean isAuthorized = this.authorizeTransaction(sender, transaction.value());
 
@@ -63,8 +63,8 @@ public class TransacationService {
         receiver.setBalance(receiver.getBalance().add(transaction.value()));
 
         this.repository.save(newTransaction);
-        this.userService.saveUser(sender);
-        this.userService.saveUser(receiver);
+        this.walletService.saveWallet(sender);
+        this.walletService.saveWallet(receiver);
 
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
@@ -77,7 +77,7 @@ public class TransacationService {
         return newTransaction;
     }
 
-    public boolean authorizeTransaction(User sender, BigDecimal value) {
+    public boolean authorizeTransaction(Wallet sender, BigDecimal value) {
         ResponseEntity<Map> response = restClient.get()
                 .uri("https://util.devi.tools/api/v2/authorize")
                 .retrieve()

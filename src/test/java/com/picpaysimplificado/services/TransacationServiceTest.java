@@ -1,13 +1,13 @@
 package com.picpaysimplificado.services;
 
-import com.picpaysimplificado.domain.user.User;
-import com.picpaysimplificado.domain.user.UserType;
+import com.picpaysimplificado.domain.wallet.Wallet;
+import com.picpaysimplificado.domain.wallet.WalletType;
 import com.picpaysimplificado.dtos.TransactionDTO;
-import com.picpaysimplificado.dtos.UserDTO;
+import com.picpaysimplificado.dtos.WalletDTO;
 import com.picpaysimplificado.exceptions.InsufficientBalanceException;
 import com.picpaysimplificado.exceptions.UnauthorizedTransactionException;
 import com.picpaysimplificado.repositories.TransactionRepository;
-import com.picpaysimplificado.repositories.UserRepository;
+import com.picpaysimplificado.repositories.WalletRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,7 +41,7 @@ class TransacationServiceTest {
     private TransacationService transacationService;
 
     @Autowired
-    private UserRepository userRepository;
+    private WalletRepository walletRepository;
 
     @Autowired
     private TransactionRepository transactionRepository;
@@ -50,21 +50,21 @@ class TransacationServiceTest {
     private TransacationService transacationServiceSpy;
 
     @MockitoSpyBean
-    private UserService userService;
+    private WalletService walletService;
 
     @MockitoBean
     private NotificationProducer notificationProducer;
 
-    private User sender;
-    private User receiver;
+    private Wallet sender;
+    private Wallet receiver;
 
     @BeforeEach
     void setUp() {
         transactionRepository.deleteAll();
-        userRepository.deleteAll();
+        walletRepository.deleteAll();
 
-        sender = userRepository.save(new User(new UserDTO("Ana", "Silva", "111", new BigDecimal("100"), "ana@email.com", "123", UserType.COMMON)));
-        receiver = userRepository.save(new User(new UserDTO("Bruno", "Souza", "222", new BigDecimal("50"), "bruno@email.com", "123", UserType.COMMON)));
+        sender = walletRepository.save(new Wallet(new WalletDTO("Ana", "Silva", "111", new BigDecimal("100"), "ana@email.com", "123", WalletType.COMMON)));
+        receiver = walletRepository.save(new Wallet(new WalletDTO("Bruno", "Souza", "222", new BigDecimal("50"), "bruno@email.com", "123", WalletType.COMMON)));
 
         doReturn(true).when(transacationServiceSpy).authorizeTransaction(any(), any());
     }
@@ -82,7 +82,7 @@ class TransacationServiceTest {
     @Test
     void shouldRollbackEverythingWhenSavingReceiverFails() {
         doThrow(new RuntimeException("database failure"))
-                .when(userService).saveUser(argThat(user -> user.getId().equals(receiver.getId())));
+                .when(walletService).saveWallet(argThat(wallet -> wallet.getId().equals(receiver.getId())));
 
         assertThatThrownBy(() -> transacationService.createTransaction(new TransactionDTO(new BigDecimal("30"), sender.getId(), receiver.getId())))
                 .hasMessage("database failure");
@@ -139,7 +139,7 @@ class TransacationServiceTest {
         assertThat(transactionRepository.count()).isEqualTo(1);
     }
 
-    private BigDecimal balanceOf(User user) {
-        return userRepository.findById(user.getId()).orElseThrow().getBalance();
+    private BigDecimal balanceOf(Wallet wallet) {
+        return walletRepository.findById(wallet.getId()).orElseThrow().getBalance();
     }
 }

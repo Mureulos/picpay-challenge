@@ -1,6 +1,6 @@
 package com.picpaysimplificado.domain.transaction;
 
-import com.picpaysimplificado.domain.user.User;
+import com.picpaysimplificado.domain.wallet.Wallet;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
@@ -26,11 +26,11 @@ public class Transaction {
 
     @ManyToOne
     @JoinColumn(name = "sender_id", referencedColumnName = "id")
-    private User sender;
+    private Wallet sender;
 
     @ManyToOne
     @JoinColumn(name = "receiver_id", referencedColumnName = "id")
-    private User receiver;
+    private Wallet receiver;
 
     private LocalDateTime timestamp;
 }
