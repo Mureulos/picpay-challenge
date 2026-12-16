@@ -10,6 +10,8 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
@@ -22,7 +24,7 @@ public class TransacationService {
     private UserService userService;
 
     @Autowired
-    private NotificationService notificationService;
+    private NotificationProducer notificationProducer;
 
     @Autowired
     private TransactionRepository repository;
@@ -64,8 +66,13 @@ public class TransacationService {
         this.userService.saveUser(sender);
         this.userService.saveUser(receiver);
 
-        this.notificationService.sendNotification(sender, "Transaction created successfully");
-        this.notificationService.sendNotification(receiver, "You received a new transaction");
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                notificationProducer.sendNotification(sender, "Transaction created successfully");
+                notificationProducer.sendNotification(receiver, "You received a new transaction");
+            }
+        });
 
         return newTransaction;
     }

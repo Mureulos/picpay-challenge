@@ -1,6 +1,5 @@
 package com.picpaysimplificado.services;
 
-import com.picpaysimplificado.domain.user.User;
 import com.picpaysimplificado.dtos.NotificationDTO;
 import com.picpaysimplificado.exceptions.NotificationServiceException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,10 +14,7 @@ public class NotificationService {
     @Autowired
     private RestClient restClient;
 
-    public void sendNotification(User user, String message) {
-        String email = user.getEmail();
-        NotificationDTO notificationRequest = new NotificationDTO(email, message);
-
+    public void sendNotification(NotificationDTO notificationRequest) {
         String notificationEndpoint = "https://util.devi.tools/api/v1/notify";
 
         ResponseEntity<Void> notificationResponse;
