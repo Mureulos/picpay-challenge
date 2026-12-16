@@ -1,5 +1,6 @@
 package com.picpaysimplificado.domain.user;
 
+import com.picpaysimplificado.dtos.UserDTO;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
@@ -35,4 +36,14 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     private UserType userType;
+
+    public User(UserDTO data) {
+        this.setFirstName(data.firstName());
+        this.setLastName(data.lastName());
+        this.setDocument(data.document());
+        this.setBalance(data.balance());
+        this.setEmail(data.email());
+        this.setPassword(data.password());
+        this.setUserType(data.userType());
+    }
 }
