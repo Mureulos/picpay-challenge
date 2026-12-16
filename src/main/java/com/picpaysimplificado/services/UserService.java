@@ -35,6 +35,10 @@ public class UserService {
         return this.repository.findUserById(id).orElseThrow(() -> new UserNotFoundException(id));
     }
 
+    public User findUserByIdForUpdate(Long id) {
+        return this.repository.findUserByIdForUpdate(id).orElseThrow(() -> new UserNotFoundException(id));
+    }
+
     public void saveUser(User user) {
         this.repository.save(user);
     }

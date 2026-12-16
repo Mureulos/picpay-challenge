@@ -32,8 +32,16 @@ public class TransacationService {
 
     @Transactional
     public Transaction createTransaction(TransactionDTO transaction) {
-        User sender = this.userService.findUserById(transaction.sender());
-        User receiver = this.userService.findUserById(transaction.receiver());
+        User sender;
+        User receiver;
+
+        if (transaction.sender() < transaction.receiver()) {
+            sender = this.userService.findUserByIdForUpdate(transaction.sender());
+            receiver = this.userService.findUserByIdForUpdate(transaction.receiver());
+        } else {
+            receiver = this.userService.findUserByIdForUpdate(transaction.receiver());
+            sender = this.userService.findUserByIdForUpdate(transaction.sender());
+        }
 
         this.userService.validateTransaction(sender, transaction.value());
 
