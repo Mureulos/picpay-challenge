@@ -6,13 +6,12 @@ import com.picpaysimplificado.dtos.TransactionDTO;
 import com.picpaysimplificado.exceptions.UnauthorizedTransactionException;
 import com.picpaysimplificado.repositories.TransactionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
 
-import javax.swing.text.html.parser.Entity;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -31,6 +30,7 @@ public class TransacationService {
     @Autowired
     private RestClient restClient;
 
+    @Transactional
     public Transaction createTransaction(TransactionDTO transaction) {
         User sender = this.userService.findUserById(transaction.sender());
         User receiver = this.userService.findUserById(transaction.receiver());
